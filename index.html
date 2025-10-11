@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Subscriber Management System</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <style>
         :root {
             --primary: #4361ee;
@@ -51,6 +52,9 @@
             background: rgba(255, 255, 255, 0.9);
             border-radius: var(--border-radius);
             box-shadow: var(--box-shadow);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
         }
 
         header h1 {
@@ -64,6 +68,13 @@
         header p {
             color: var(--gray);
             font-size: 1rem;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--gray);
         }
 
         .card {
@@ -194,6 +205,22 @@
             background: #e68a00;
         }
 
+        .btn-export {
+            background: #10b981;
+        }
+
+        .btn-export:hover {
+            background: #0d9668;
+        }
+
+        .btn-logout {
+            background: var(--gray);
+        }
+
+        .btn-logout:hover {
+            background: #5a6268;
+        }
+
         .actions {
             display: flex;
             gap: 10px;
@@ -201,61 +228,61 @@
         }
 
         .subscriber-list {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-            gap: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
         }
 
-        .subscriber-card {
+        .subscriber-header {
             background: white;
             border-radius: var(--border-radius);
             box-shadow: var(--box-shadow);
-            padding: 18px;
+            padding: 15px;
             transition: var(--transition);
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
             position: relative;
-            overflow: hidden;
-            animation: fadeIn 0.5s ease-out;
         }
 
-        .subscriber-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+        .subscriber-header:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
         }
 
-        .subscriber-card.expired {
+        .subscriber-header.expired {
             border-left: 4px solid var(--warning);
         }
 
-        .subscriber-card.due-soon {
+        .subscriber-header.due-soon {
             border-left: 4px solid #ff9e00;
         }
 
-        .subscriber-card.active {
+        .subscriber-header.active {
             border-left: 4px solid var(--success);
         }
 
-        .subscriber-card.inactive {
+        .subscriber-header.inactive {
             border-left: 4px solid var(--gray);
             opacity: 0.7;
         }
 
-        .subscriber-header {
+        .shop-info {
             display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            margin-bottom: 12px;
+            align-items: center;
+            gap: 15px;
         }
 
-        .subscriber-name {
-            font-size: 1.2rem;
+        .shop-name {
+            font-size: 1.1rem;
             font-weight: 700;
             color: var(--dark);
         }
 
-        .subscriber-shop {
+        .subscriber-name {
             font-size: 0.95rem;
             color: var(--gray);
-            margin-bottom: 5px;
         }
 
         .status-badge {
@@ -285,19 +312,42 @@
             color: #ff9e00;
         }
 
+        .expand-icon {
+            transition: var(--transition);
+            color: var(--gray);
+        }
+
         .subscriber-details {
-            margin-bottom: 12px;
+            background: #f8f9fa;
+            border-radius: 0 0 var(--border-radius) var(--border-radius);
+            padding: 0;
+            max-height: 0;
+            overflow: hidden;
+            transition: var(--transition);
+            margin-top: -5px;
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .subscriber-details.expanded {
+            padding: 20px;
+            max-height: 1000px;
+        }
+
+        .details-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 15px;
         }
 
         .detail-item {
             display: flex;
-            margin-bottom: 6px;
+            margin-bottom: 8px;
             font-size: 0.85rem;
         }
 
         .detail-label {
             font-weight: 600;
-            min-width: 90px;
+            min-width: 100px;
             color: var(--gray);
         }
 
@@ -341,6 +391,7 @@
             padding-top: 10px;
             border-top: 1px solid #e1e5ee;
             font-size: 0.9rem;
+            grid-column: 1 / -1;
         }
 
         .toggle-switch {
@@ -424,6 +475,12 @@
             border-color: var(--primary);
         }
 
+        .export-section {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 15px;
+        }
+
         footer {
             text-align: center;
             padding: 20px;
@@ -431,6 +488,52 @@
             color: var(--gray);
             font-size: 0.9rem;
             border-top: 1px solid #e1e5ee;
+        }
+
+        /* Auth Styles */
+        .auth-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 70vh;
+        }
+
+        .auth-card {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            padding: 30px;
+            width: 100%;
+            max-width: 400px;
+            animation: slideUp 0.5s ease-out;
+        }
+
+        .auth-tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #e1e5ee;
+        }
+
+        .auth-tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--gray);
+            transition: var(--transition);
+            border-bottom: 2px solid transparent;
+        }
+
+        .auth-tab.active {
+            color: var(--primary);
+            border-bottom: 2px solid var(--primary);
+        }
+
+        .auth-form {
+            display: none;
+        }
+
+        .auth-form.active {
+            display: block;
         }
 
         /* Modal Styles */
@@ -496,6 +599,14 @@
             justify-content: flex-end;
         }
 
+        .app-content {
+            display: none;
+        }
+
+        .app-content.active {
+            display: block;
+        }
+
         @keyframes fadeIn {
             from { opacity: 0; }
             to { opacity: 1; }
@@ -537,6 +648,21 @@
                 width: 95%;
                 padding: 20px;
             }
+            
+            .details-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .shop-info {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 5px;
+            }
+            
+            header {
+                flex-direction: column;
+                gap: 15px;
+            }
         }
 
         @media (max-width: 480px) {
@@ -560,111 +686,192 @@
             .modal-actions {
                 flex-direction: column;
             }
+            
+            .export-section {
+                justify-content: center;
+            }
+            
+            .auth-tabs {
+                flex-direction: column;
+            }
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <header>
-            <h1>Subscriber Management System</h1>
-            <p>Efficiently manage your monthly and yearly subscribers</p>
+        <header id="app-header" style="display: none;">
+            <div>
+                <h1>Subscriber Management System</h1>
+                <p>Efficiently manage your monthly and yearly subscribers</p>
+            </div>
+            <div class="user-info" id="user-info">
+                <span id="user-email"></span>
+                <button class="btn btn-logout" id="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
         </header>
 
-        <section class="card" id="registration-section">
-            <h2 class="card-title"><i class="fas fa-user-plus"></i> Register New Subscriber</h2>
-            <form id="subscriber-form">
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="name">Full Name</label>
-                        <input type="text" id="name" required placeholder="Enter full name">
-                    </div>
-                    
-                    <div class="form-group">
-                        <label for="shop-name">Shop Name</label>
-                        <input type="text" id="shop-name" required placeholder="Enter shop name">
-                    </div>
+        <!-- Authentication Section -->
+        <section id="auth-section" class="auth-container">
+            <div class="auth-card">
+                <div class="auth-tabs">
+                    <div class="auth-tab active" data-tab="login">Login</div>
+                    <div class="auth-tab" data-tab="signup">Sign Up</div>
                 </div>
                 
-                <div class="form-row">
+                <form id="login-form" class="auth-form active">
                     <div class="form-group">
-                        <label for="shop-code">Shop Code</label>
-                        <input type="text" id="shop-code" required placeholder="Enter shop code">
+                        <label for="login-email">Email</label>
+                        <input type="email" id="login-email" required placeholder="Enter your email">
                     </div>
                     
                     <div class="form-group">
-                        <label for="phone">Phone Number</label>
-                        <input type="tel" id="phone" required placeholder="Enter phone number">
+                        <label for="login-password">Password</label>
+                        <input type="password" id="login-password" required placeholder="Enter your password">
                     </div>
-                </div>
+                    
+                    <div class="actions">
+                        <button type="submit" class="btn">
+                            <i class="fas fa-sign-in-alt"></i> Login
+                        </button>
+                    </div>
+                </form>
                 
-                <div class="form-row">
+                <form id="signup-form" class="auth-form">
                     <div class="form-group">
-                        <label for="whatsapp">WhatsApp Number</label>
-                        <input type="tel" id="whatsapp" placeholder="Enter WhatsApp number">
+                        <label for="signup-name">Full Name</label>
+                        <input type="text" id="signup-name" required placeholder="Enter your full name">
                     </div>
                     
                     <div class="form-group">
-                        <label for="email">Email Address</label>
-                        <input type="email" id="email" required placeholder="Enter email address">
-                    </div>
-                </div>
-                
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="registration-date">Registration Date</label>
-                        <input type="date" id="registration-date" required>
+                        <label for="signup-email">Email</label>
+                        <input type="email" id="signup-email" required placeholder="Enter your email">
                     </div>
                     
                     <div class="form-group">
-                        <label>Subscription Type</label>
-                        <div class="radio-group">
-                            <div class="radio-option">
-                                <input type="radio" id="monthly" name="subscription" value="monthly" checked>
-                                <label for="monthly">Monthly</label>
-                            </div>
-                            <div class="radio-option">
-                                <input type="radio" id="yearly" name="subscription" value="yearly">
-                                <label for="yearly">Yearly</label>
+                        <label for="signup-password">Password</label>
+                        <input type="password" id="signup-password" required placeholder="Create a password">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="signup-confirm-password">Confirm Password</label>
+                        <input type="password" id="signup-confirm-password" required placeholder="Confirm your password">
+                    </div>
+                    
+                    <div class="actions">
+                        <button type="submit" class="btn">
+                            <i class="fas fa-user-plus"></i> Sign Up
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- Main Application Content -->
+        <section id="app-content" class="app-content">
+            <section class="card" id="registration-section">
+                <h2 class="card-title"><i class="fas fa-user-plus"></i> Register New Subscriber</h2>
+                <form id="subscriber-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="name">Full Name</label>
+                            <input type="text" id="name" required placeholder="Enter full name">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="shop-name">Shop Name</label>
+                            <input type="text" id="shop-name" required placeholder="Enter shop name">
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="shop-code">Shop Code</label>
+                            <input type="text" id="shop-code" required placeholder="Enter shop code">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="phone">Phone Number</label>
+                            <input type="tel" id="phone" required placeholder="Enter phone number">
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="whatsapp">WhatsApp Number</label>
+                            <input type="tel" id="whatsapp" placeholder="Enter WhatsApp number">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="email">Email Address</label>
+                            <input type="email" id="email" required placeholder="Enter email address">
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="registration-date">Registration Date</label>
+                            <input type="date" id="registration-date" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Subscription Type</label>
+                            <div class="radio-group">
+                                <div class="radio-option">
+                                    <input type="radio" id="monthly" name="subscription" value="monthly" checked>
+                                    <label for="monthly">Monthly</label>
+                                </div>
+                                <div class="radio-option">
+                                    <input type="radio" id="yearly" name="subscription" value="yearly">
+                                    <label for="yearly">Yearly</label>
+                                </div>
                             </div>
                         </div>
                     </div>
-                </div>
-                
-                <div class="form-group">
-                    <label for="address">Address</label>
-                    <textarea id="address" rows="3" placeholder="Enter full address"></textarea>
-                </div>
-                
-                <div class="actions">
-                    <button type="submit" class="btn">
-                        <i class="fas fa-save"></i> Register Subscriber
-                    </button>
-                    <button type="reset" class="btn btn-secondary">
-                        <i class="fas fa-undo"></i> Reset Form
-                    </button>
-                </div>
-            </form>
-        </section>
+                    
+                    <div class="form-group">
+                        <label for="address">Address</label>
+                        <textarea id="address" rows="3" placeholder="Enter full address"></textarea>
+                    </div>
+                    
+                    <div class="actions">
+                        <button type="submit" class="btn">
+                            <i class="fas fa-save"></i> Register Subscriber
+                        </button>
+                        <button type="reset" class="btn btn-secondary">
+                            <i class="fas fa-undo"></i> Reset Form
+                        </button>
+                    </div>
+                </form>
+            </section>
 
-        <section class="card" id="subscribers-section">
-            <h2 class="card-title"><i class="fas fa-users"></i> Manage Subscribers</h2>
-            
-            <div class="filters">
-                <button class="filter-btn active" data-filter="all">All Subscribers</button>
-                <button class="filter-btn" data-filter="active">Active</button>
-                <button class="filter-btn" data-filter="inactive">Inactive</button>
-                <button class="filter-btn" data-filter="due">Due Soon</button>
-                <button class="filter-btn" data-filter="expired">Expired</button>
-            </div>
-            
-            <div class="subscriber-list" id="subscriber-list">
-                <!-- Subscriber cards will be dynamically added here -->
-                <div class="empty-state">
-                    <i class="fas fa-users-slash"></i>
-                    <h3>No subscribers yet</h3>
-                    <p>Add your first subscriber using the form above</p>
+            <section class="card" id="subscribers-section">
+                <h2 class="card-title"><i class="fas fa-users"></i> Manage Subscribers</h2>
+                
+                <div class="export-section">
+                    <button class="btn btn-export" id="export-btn">
+                        <i class="fas fa-file-excel"></i> Export to Excel
+                    </button>
                 </div>
-            </div>
+                
+                <div class="filters">
+                    <button class="filter-btn active" data-filter="all">All Subscribers</button>
+                    <button class="filter-btn" data-filter="active">Active</button>
+                    <button class="filter-btn" data-filter="inactive">Inactive</button>
+                    <button class="filter-btn" data-filter="due">Due Soon</button>
+                    <button class="filter-btn" data-filter="expired">Expired</button>
+                </div>
+                
+                <div class="subscriber-list" id="subscriber-list">
+                    <!-- Subscriber cards will be dynamically added here -->
+                    <div class="empty-state">
+                        <i class="fas fa-users-slash"></i>
+                        <h3>No subscribers yet</h3>
+                        <p>Add your first subscriber using the form above</p>
+                    </div>
+                </div>
+            </section>
         </section>
     </div>
 
@@ -757,20 +964,78 @@
     </footer>
 
     <script>
-        // Global subscribers array
+        // Global variables
+        let currentUser = null;
         let subscribers = [];
 
         document.addEventListener('DOMContentLoaded', function() {
+            // Check if user is already logged in
+            checkAuthStatus();
+            
             // Set today's date as default for registration date
             const today = new Date().toISOString().split('T')[0];
             document.getElementById('registration-date').value = today;
             
-            // Load subscribers from localStorage
-            subscribers = JSON.parse(localStorage.getItem('subscribers')) || [];
+            // Auth tab switching
+            document.querySelectorAll('.auth-tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const tabName = this.getAttribute('data-tab');
+                    
+                    // Update active tab
+                    document.querySelectorAll('.auth-tab').forEach(t => {
+                        t.classList.remove('active');
+                    });
+                    this.classList.add('active');
+                    
+                    // Update active form
+                    document.querySelectorAll('.auth-form').forEach(form => {
+                        form.classList.remove('active');
+                    });
+                    document.getElementById(`${tabName}-form`).classList.add('active');
+                });
+            });
             
-            // Form submission handler
+            // Login form handler
+            document.getElementById('login-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const email = document.getElementById('login-email').value;
+                const password = document.getElementById('login-password').value;
+                
+                loginUser(email, password);
+            });
+            
+            // Signup form handler
+            document.getElementById('signup-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const name = document.getElementById('signup-name').value;
+                const email = document.getElementById('signup-email').value;
+                const password = document.getElementById('signup-password').value;
+                const confirmPassword = document.getElementById('signup-confirm-password').value;
+                
+                if (password !== confirmPassword) {
+                    alert('Passwords do not match!');
+                    return;
+                }
+                
+                registerUser(name, email, password);
+            });
+            
+            // Logout handler
+            document.getElementById('logout-btn').addEventListener('click', function() {
+                logoutUser();
+            });
+            
+            // Subscriber form submission handler
             document.getElementById('subscriber-form').addEventListener('submit', function(e) {
                 e.preventDefault();
+                
+                // Check if user is logged in
+                if (!currentUser) {
+                    alert('Please log in to register subscribers.');
+                    return;
+                }
                 
                 const name = document.getElementById('name').value;
                 const shopName = document.getElementById('shop-name').value;
@@ -795,6 +1060,7 @@
                 // Create subscriber object
                 const subscriber = {
                     id: Date.now(),
+                    userId: currentUser.id,
                     name,
                     shopName,
                     shopCode,
@@ -812,7 +1078,7 @@
                 subscribers.push(subscriber);
                 
                 // Save to localStorage
-                localStorage.setItem('subscribers', JSON.stringify(subscribers));
+                saveSubscribers();
                 
                 // Reset form
                 document.getElementById('subscriber-form').reset();
@@ -894,7 +1160,7 @@
                     };
                     
                     // Save to localStorage
-                    localStorage.setItem('subscribers', JSON.stringify(subscribers));
+                    saveSubscribers();
                     
                     // Close modal
                     document.getElementById('edit-modal').style.display = 'none';
@@ -915,9 +1181,113 @@
                 }
             });
             
-            // Initial render
-            renderSubscribers();
+            // Export to Excel handler
+            document.getElementById('export-btn').addEventListener('click', function() {
+                exportToExcel();
+            });
         });
+        
+        // Authentication functions
+        function checkAuthStatus() {
+            const loggedInUser = JSON.parse(localStorage.getItem('currentUser'));
+            if (loggedInUser) {
+                currentUser = loggedInUser;
+                loadUserSubscribers();
+                showAppContent();
+            } else {
+                showAuthContent();
+            }
+        }
+        
+        function loginUser(email, password) {
+            const users = JSON.parse(localStorage.getItem('users')) || [];
+            const user = users.find(u => u.email === email && u.password === password);
+            
+            if (user) {
+                currentUser = user;
+                localStorage.setItem('currentUser', JSON.stringify(user));
+                loadUserSubscribers();
+                showAppContent();
+                alert('Login successful!');
+            } else {
+                alert('Invalid email or password!');
+            }
+        }
+        
+        function registerUser(name, email, password) {
+            const users = JSON.parse(localStorage.getItem('users')) || [];
+            
+            // Check if user already exists
+            if (users.find(u => u.email === email)) {
+                alert('User with this email already exists!');
+                return;
+            }
+            
+            // Create new user
+            const newUser = {
+                id: Date.now(),
+                name,
+                email,
+                password
+            };
+            
+            users.push(newUser);
+            localStorage.setItem('users', JSON.stringify(users));
+            
+            alert('Registration successful! Please login.');
+            
+            // Switch to login tab
+            document.querySelectorAll('.auth-tab').forEach(t => {
+                t.classList.remove('active');
+            });
+            document.querySelector('[data-tab="login"]').classList.add('active');
+            
+            document.querySelectorAll('.auth-form').forEach(form => {
+                form.classList.remove('active');
+            });
+            document.getElementById('login-form').classList.add('active');
+            
+            // Clear signup form
+            document.getElementById('signup-form').reset();
+        }
+        
+        function logoutUser() {
+            currentUser = null;
+            localStorage.removeItem('currentUser');
+            subscribers = [];
+            showAuthContent();
+        }
+        
+        function showAuthContent() {
+            document.getElementById('auth-section').style.display = 'flex';
+            document.getElementById('app-header').style.display = 'none';
+            document.getElementById('app-content').classList.remove('active');
+        }
+        
+        function showAppContent() {
+            document.getElementById('auth-section').style.display = 'none';
+            document.getElementById('app-header').style.display = 'flex';
+            document.getElementById('app-content').classList.add('active');
+            document.getElementById('user-email').textContent = currentUser.email;
+        }
+        
+        // Subscriber data functions
+        function loadUserSubscribers() {
+            const allSubscribers = JSON.parse(localStorage.getItem('subscribers')) || [];
+            subscribers = allSubscribers.filter(sub => sub.userId === currentUser.id);
+            renderSubscribers();
+        }
+        
+        function saveSubscribers() {
+            const allSubscribers = JSON.parse(localStorage.getItem('subscribers')) || [];
+            
+            // Remove current user's subscribers
+            const otherSubscribers = allSubscribers.filter(sub => sub.userId !== currentUser.id);
+            
+            // Add current user's subscribers
+            const updatedSubscribers = [...otherSubscribers, ...subscribers];
+            localStorage.setItem('subscribers', JSON.stringify(updatedSubscribers));
+        }
         
         // Function to render subscribers
         function renderSubscribers(filter = 'all') {
@@ -960,79 +1330,113 @@
                 const whatsappMessage = `Hello ${subscriber.name}, this is a reminder that your subscription for ShopQR service is due on ${formatDate(subscriber.dueDate)}. Please renew to continue services.`;
                 const encodedMessage = encodeURIComponent(whatsappMessage);
                 
-                const subscriberCard = document.createElement('div');
-                subscriberCard.className = `subscriber-card ${dueStatus.status} ${subscriber.active ? 'active' : 'inactive'}`;
+                const subscriberItem = document.createElement('div');
+                subscriberItem.className = 'subscriber-item';
                 
-                subscriberCard.innerHTML = `
-                    <div class="subscriber-header">
-                        <div>
-                            <div class="subscriber-name">${subscriber.name}</div>
-                            <div class="subscriber-shop">${subscriber.shopName}</div>
+                subscriberItem.innerHTML = `
+                    <div class="subscriber-header ${dueStatus.status} ${subscriber.active ? 'active' : 'inactive'}" data-id="${subscriber.id}">
+                        <div class="shop-info">
+                            <div>
+                                <div class="shop-name">${subscriber.shopName}</div>
+                                <div class="subscriber-name">${subscriber.name}</div>
+                            </div>
+                            <span class="status-badge ${dueStatus.badgeClass}">${dueStatus.text}</span>
                         </div>
-                        <span class="status-badge ${dueStatus.badgeClass}">${dueStatus.text}</span>
-                    </div>
-                    
-                    <div class="subscriber-details">
-                        <div class="detail-item">
-                            <span class="detail-label">Shop Code:</span>
-                            <span>${subscriber.shopCode}</span>
-                        </div>
-                        <div class="detail-item">
-                            <span class="detail-label">Phone:</span>
-                            <a href="tel:${subscriber.phone}" class="contact-link">
-                                <i class="fas fa-phone"></i> ${subscriber.phone}
-                            </a>
-                        </div>
-                        <div class="detail-item">
-                            <span class="detail-label">WhatsApp:</span>
-                            ${subscriber.whatsapp ? 
-                                `<a href="https://wa.me/${subscriber.whatsapp}?text=${encodedMessage}" target="_blank" class="whatsapp-btn">
-                                    <i class="fab fa-whatsapp"></i> Send Reminder
-                                </a>` : 
-                                '<span>Not provided</span>'
-                            }
-                        </div>
-                        <div class="detail-item">
-                            <span class="detail-label">Email:</span>
-                            <span>${subscriber.email}</span>
-                        </div>
-                        <div class="detail-item">
-                            <span class="detail-label">Subscription:</span>
-                            <span>${subscriber.subscriptionType === 'monthly' ? 'Monthly' : 'Yearly'}</span>
-                        </div>
-                        <div class="detail-item">
-                            <span class="detail-label">Registered:</span>
-                            <span>${formatDate(subscriber.registrationDate)}</span>
-                        </div>
-                        <div class="detail-item">
-                            <span class="detail-label">Address:</span>
-                            <span>${subscriber.address}</span>
+                        <div class="expand-icon">
+                            <i class="fas fa-chevron-down"></i>
                         </div>
                     </div>
-                    
-                    <div class="due-date">
-                        <span class="detail-label">Due Date:</span>
-                        <span>${formatDate(subscriber.dueDate)}</span>
-                    </div>
-                    
-                    <div class="actions" style="margin-top: 15px;">
-                        <label class="toggle-switch">
-                            <input type="checkbox" ${subscriber.active ? 'checked' : ''} onchange="toggleActive(${subscriber.id})">
-                            <span class="slider"></span>
-                        </label>
-                        <span style="margin-left: 10px; font-size: 0.8rem;">${subscriber.active ? 'Active' : 'Inactive'}</span>
-                        
-                        <button class="btn btn-edit" onclick="editSubscriber(${subscriber.id})" style="margin-left: auto; padding: 6px 12px; font-size: 0.85rem;">
-                            <i class="fas fa-edit"></i> Edit
-                        </button>
-                        
-                        <button class="btn btn-warning" onclick="deleteSubscriber(${subscriber.id})" style="padding: 6px 12px; font-size: 0.85rem;">
-                            <i class="fas fa-trash"></i> Delete
-                        </button>
+                    <div class="subscriber-details" id="details-${subscriber.id}">
+                        <div class="details-content">
+                            <div class="detail-item">
+                                <span class="detail-label">Shop Code:</span>
+                                <span>${subscriber.shopCode}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Phone:</span>
+                                <a href="tel:${subscriber.phone}" class="contact-link">
+                                    <i class="fas fa-phone"></i> ${subscriber.phone}
+                                </a>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">WhatsApp:</span>
+                                ${subscriber.whatsapp ? 
+                                    `<a href="https://wa.me/${subscriber.whatsapp}?text=${encodedMessage}" target="_blank" class="whatsapp-btn">
+                                        <i class="fab fa-whatsapp"></i> Send Reminder
+                                    </a>` : 
+                                    '<span>Not provided</span>'
+                                }
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Email:</span>
+                                <span>${subscriber.email}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Subscription:</span>
+                                <span>${subscriber.subscriptionType === 'monthly' ? 'Monthly' : 'Yearly'}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Registered:</span>
+                                <span>${formatDate(subscriber.registrationDate)}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Address:</span>
+                                <span>${subscriber.address}</span>
+                            </div>
+                            <div class="due-date">
+                                <span class="detail-label">Due Date:</span>
+                                <span>${formatDate(subscriber.dueDate)}</span>
+                            </div>
+                        </div>
+                        <div class="actions" style="margin-top: 15px;">
+                            <label class="toggle-switch">
+                                <input type="checkbox" ${subscriber.active ? 'checked' : ''} onchange="toggleActive(${subscriber.id})">
+                                <span class="slider"></span>
+                            </label>
+                            <span style="margin-left: 10px; font-size: 0.8rem;">${subscriber.active ? 'Active' : 'Inactive'}</span>
+                            
+                            <button class="btn btn-edit" onclick="editSubscriber(${subscriber.id})" style="margin-left: auto; padding: 6px 12px; font-size: 0.85rem;">
+                                <i class="fas fa-edit"></i> Edit
+                            </button>
+                            
+                            <button class="btn btn-warning" onclick="deleteSubscriber(${subscriber.id})" style="padding: 6px 12px; font-size: 0.85rem;">
+                                <i class="fas fa-trash"></i> Delete
+                            </button>
+                        </div>
                     </div>
                 `;
                 
-                subscriberList.appendChild(subscriberCard);
+                subscriberList.appendChild(subscriberItem);
+                
+                // Add click event to expand/collapse
+                const header = subscriberItem.querySelector('.subscriber-header');
+                const details = subscriberItem.querySelector('.subscriber-details');
+                const icon = subscriberItem.querySelector('.expand-icon i');
+                
+                header.addEventListener('click', function() {
+                    const isExpanded = details.classList.contains('expanded');
+                    
+                    // Close all other expanded items
+                    document.querySelectorAll('.subscriber-details.expanded').forEach(item => {
+                        if (item !== details) {
+                            item.classList.remove('expanded');
+                            const otherIcon = item.previousElementSibling.querySelector('.expand-icon i');
+                            otherIcon.classList.remove('fa-chevron-up');
+                            otherIcon.classList.add('fa-chevron-down');
+                        }
+                    });
+                    
+                    // Toggle current item
+                    if (isExpanded) {
+                        details.classList.remove('expanded');
+                        icon.classList.remove('fa-chevron-up');
+                        icon.classList.add('fa-chevron-down');
+                    } else {
+                        details.classList.add('expanded');
+                        icon.classList.remove('fa-chevron-down');
+                        icon.classList.add('fa-chevron-up');
+                    }
+                });
             });
         }
         
@@ -1091,13 +1495,48 @@
             return new Date(dateString).toLocaleDateString(undefined, options);
         }
         
+        // Function to export to Excel
+        function exportToExcel() {
+            if (subscribers.length === 0) {
+                alert('No subscribers to export!');
+                return;
+            }
+            
+            // Prepare data for Excel
+            const data = subscribers.map(sub => {
+                return {
+                    'Name': sub.name,
+                    'Shop Name': sub.shopName,
+                    'Shop Code': sub.shopCode,
+                    'Phone': sub.phone,
+                    'WhatsApp': sub.whatsapp || 'Not provided',
+                    'Email': sub.email,
+                    'Registration Date': formatDate(sub.registrationDate),
+                    'Due Date': formatDate(sub.dueDate),
+                    'Subscription Type': sub.subscriptionType === 'monthly' ? 'Monthly' : 'Yearly',
+                    'Status': sub.active ? 'Active' : 'Inactive',
+                    'Address': sub.address
+                };
+            });
+            
+            // Create worksheet
+            const ws = XLSX.utils.json_to_sheet(data);
+            
+            // Create workbook
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Subscribers');
+            
+            // Generate Excel file and download
+            XLSX.writeFile(wb, 'subscribers_export.xlsx');
+        }
+        
         // Global functions for event handlers
         function toggleActive(id) {
             const subscriberIndex = subscribers.findIndex(sub => sub.id === id);
             
             if (subscriberIndex !== -1) {
                 subscribers[subscriberIndex].active = !subscribers[subscriberIndex].active;
-                localStorage.setItem('subscribers', JSON.stringify(subscribers));
+                saveSubscribers();
                 
                 // Re-render with current filter
                 const activeFilter = document.querySelector('.filter-btn.active').getAttribute('data-filter');
@@ -1108,7 +1547,7 @@
         function deleteSubscriber(id) {
             if (confirm('Are you sure you want to delete this subscriber?')) {
                 subscribers = subscribers.filter(sub => sub.id !== id);
-                localStorage.setItem('subscribers', JSON.stringify(subscribers));
+                saveSubscribers();
                 
                 // Re-render with current filter
                 const activeFilter = document.querySelector('.filter-btn.active').getAttribute('data-filter');
